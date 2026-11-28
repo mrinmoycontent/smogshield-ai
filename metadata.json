@@ -1,0 +1,10 @@
+{
+  "name": "SmogShield AI",
+  "description": "Your Intelligent Air Quality & Winter Smog Companion — real-time Open-Meteo air quality monitoring, Gemini-powered family safety advice, low-emission routines, indoor air optimization, and environmental impact tracking.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
