@@ -215,6 +215,6 @@ By combining real-world pollution data, Generative AI and sustainable lifestyle 
 
 ---
 
-**Built for the Winter Smog & Urban Air Pollution GenAI Challenge.**
+**Created for Prompt Wars | Challenge Vertical: Winter Smog & Urban Air Pollution.**
 
 🌍 *Breathe Smarter. Live Greener. Stay Informed.*
