@@ -68,6 +68,7 @@ export function AirQualityDashboard({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<GeocodeResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
@@ -87,24 +88,39 @@ export function AirQualityDashboard({
     if (trimmed.length < 2) {
       setSearchResults([]);
       setSearchError(null);
+      setHasSearched(false);
       return;
     }
+
+    let cancelled = false;
+    setHasSearched(false);
 
     const timer = setTimeout(async () => {
       setIsSearching(true);
       setSearchError(null);
       try {
         const results = await searchCities(trimmed);
-        setSearchResults(results);
+        if (cancelled) return;
+        const indianResults = results.filter((item) => item.country_code === 'IN');
+        setSearchResults(indianResults);
+        setHasSearched(true);
         setDropdownOpen(true);
       } catch (err) {
+        if (cancelled) return;
+        setSearchResults([]);
+        setHasSearched(false);
         setSearchError(err instanceof Error ? err.message : 'City search failed.');
       } finally {
-        setIsSearching(false);
+        if (!cancelled) {
+          setIsSearching(false);
+        }
       }
     }, 320);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [searchQuery]);
 
   const severity = getAqiSeverityMeta(airQuality?.current.usAqi ?? null);
@@ -151,56 +167,74 @@ export function AirQualityDashboard({
                   setDropdownOpen(true);
                 }}
                 onFocus={() => {
-                  if (searchResults.length > 0) setDropdownOpen(true);
+                  if (
+                    searchResults.length > 0 ||
+                    (hasSearched && searchQuery.trim().length >= 2)
+                  ) {
+                    setDropdownOpen(true);
+                  }
                 }}
-                placeholder="Search any city worldwide (e.g., New Delhi, Lahore, Beijing, London)..."
+                placeholder="Search an Indian city (e.g., Bengaluru, Delhi, Mumbai, Chennai, Pune)..."
                 className="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
               />
             </div>
 
-            {dropdownOpen && (searchResults.length > 0 || isSearching || searchError) && (
-              <div className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-                {isSearching && (
-                  <div className="px-4 py-3 text-xs text-slate-500">Searching Open-Meteo Geocoding...</div>
-                )}
-                {searchError && (
-                  <div className="px-4 py-3 text-xs text-red-700">{searchError}</div>
-                )}
-                {!isSearching && !searchError && searchResults.length > 0 && (
-                  <ul className="divide-y divide-slate-100" role="listbox">
-                    {searchResults.map((city) => (
-                      <li key={city.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectLocation({
-                              name: city.name,
-                              admin1: city.admin1,
-                              country: city.country,
-                              latitude: city.latitude,
-                              longitude: city.longitude,
-                              source: 'search',
-                            });
-                            setSearchQuery('');
-                            setDropdownOpen(false);
-                          }}
-                          className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors hover:bg-slate-50"
-                        >
-                          <span className="font-medium text-slate-900">
-                            {city.name}
-                            {city.admin1 ? `, ${city.admin1}` : ''}
-                            {city.country ? `, ${city.country}` : ''}
-                          </span>
-                          <span className="font-mono text-xs text-slate-400 tabular-nums">
-                            {city.latitude.toFixed(2)}, {city.longitude.toFixed(2)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
+            {dropdownOpen &&
+              (searchResults.length > 0 ||
+                isSearching ||
+                searchError ||
+                (hasSearched && searchQuery.trim().length >= 2)) && (
+                <div className="absolute left-0 right-0 z-30 mt-1.5 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+                  {isSearching && (
+                    <div className="px-4 py-3 text-xs text-slate-500">Searching Indian cities via Open-Meteo...</div>
+                  )}
+                  {searchError && (
+                    <div className="px-4 py-3 text-xs text-red-700">{searchError}</div>
+                  )}
+                  {!isSearching && !searchError && hasSearched && searchResults.length === 0 && (
+                    <div role="status" className="px-4 py-3 text-xs font-medium text-amber-800 bg-amber-50/60">
+                      Please search for a city in India.
+                    </div>
+                  )}
+                  {!isSearching && !searchError && searchResults.length > 0 && (
+                    <ul className="divide-y divide-slate-100" role="listbox">
+                      {searchResults
+                        .filter((city) => city.country_code === 'IN')
+                        .map((city) => (
+                          <li key={city.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSelectLocation({
+                                  name: city.name,
+                                  admin1: city.admin1,
+                                  country: city.country,
+                                  country_code: city.country_code,
+                                  latitude: city.latitude,
+                                  longitude: city.longitude,
+                                  source: 'search',
+                                });
+                                setSearchQuery('');
+                                setHasSearched(false);
+                                setDropdownOpen(false);
+                              }}
+                              className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors hover:bg-slate-50"
+                            >
+                              <span className="font-medium text-slate-900">
+                                {city.name}
+                                {city.admin1 ? `, ${city.admin1}` : ''}
+                                {city.country ? `, ${city.country}` : ''}
+                              </span>
+                              <span className="font-mono text-xs text-slate-400 tabular-nums">
+                                {city.latitude.toFixed(2)}, {city.longitude.toFixed(2)}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -244,7 +278,7 @@ export function AirQualityDashboard({
         {/* Preset Cities Quick Switcher */}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3.5 text-xs">
           <span className="font-medium text-slate-500">Quick cities:</span>
-          {PRESET_CITIES.map((city) => {
+          {PRESET_CITIES.filter((city) => city.country_code === 'IN').map((city) => {
             const isSelected =
               !isDemoMode &&
               location &&

@@ -992,6 +992,7 @@ async function startServer() {
       url.searchParams.set('count', '6');
       url.searchParams.set('language', 'en');
       url.searchParams.set('format', 'json');
+      url.searchParams.set('countryCode', 'IN');
 
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
@@ -1009,21 +1010,25 @@ async function startServer() {
           name: string;
           admin1?: string;
           country?: string;
+          country_code?: string;
           latitude: number;
           longitude: number;
           timezone?: string;
         }>;
       };
 
-      const results = (data.results ?? []).map((item) => ({
-        id: String(item.id),
-        name: item.name,
-        admin1: item.admin1 ?? '',
-        country: item.country ?? '',
-        latitude: item.latitude,
-        longitude: item.longitude,
-        timezone: item.timezone ?? 'Asia/Kolkata',
-      }));
+      const results = (data.results ?? [])
+        .filter((item) => item.country_code === 'IN')
+        .map((item) => ({
+          id: String(item.id),
+          name: item.name,
+          admin1: item.admin1 ?? '',
+          country: item.country ?? 'India',
+          country_code: 'IN',
+          latitude: item.latitude,
+          longitude: item.longitude,
+          timezone: item.timezone ?? 'Asia/Kolkata',
+        }));
 
       res.json({ results });
     } catch {

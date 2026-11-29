@@ -17,6 +17,7 @@ export interface GeocodeResult {
   name: string;
   admin1: string;
   country: string;
+  country_code: string;
   latitude: number;
   longitude: number;
   timezone: string;
@@ -28,7 +29,15 @@ export async function searchCities(query: string): Promise<GeocodeResult[]> {
   if (!res.ok) {
     throw new Error(data.error || 'Failed to search cities.');
   }
-  return Array.isArray(data.results) ? data.results : [];
+  if (!Array.isArray(data.results)) {
+    return [];
+  }
+  return data.results.filter(
+    (item: unknown): item is GeocodeResult =>
+      Boolean(item) &&
+      typeof item === 'object' &&
+      (item as GeocodeResult).country_code === 'IN'
+  );
 }
 
 export async function reverseGeocode(

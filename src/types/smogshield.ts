@@ -14,6 +14,7 @@ export interface LocationInfo {
   name: string;
   admin1: string;
   country: string;
+  country_code?: string;
   latitude: number;
   longitude: number;
   source: 'geolocation' | 'search' | 'preset' | 'demo';
